@@ -102,16 +102,17 @@ application running against a synthetic demo page, with real Apple Vision OCR.
 
 | | macOS (Apple Silicon) | macOS (Intel) | Windows 10/11 |
 |---|---|---|---|
-| Source code | ✅ | ✅ (same code path) | ✅ |
-| Automated test suite executed | ✅ macOS 26, arm64, Python 3.14 | ❌ not run | ❌ not run |
-| End-to-end real capture + OCR + click | ✅ (see below) | ❌ not run | ❌ not run |
-| Packaged app built and self-tested | ✅ `ScreenWatcher.app` | ❌ not run | ❌ not run |
-| CI workflow | defined for `macos-latest` + `windows-latest`, **not yet run** | | |
+| Automated test suite | ✅ local (macOS 26, Python 3.14) and CI (`macos-latest`, Python 3.12 + 3.13) | ❌ not run | ✅ CI (`windows-latest`, Python 3.12 + 3.13) |
+| Real Win32 / Quartz platform layer (read-only tests) | ✅ | ❌ not run | ✅ CI: window enumeration, DPI awareness, hit-testing, elevation, `RegisterHotKey` incl. conflicts, Run-key login item |
+| Real OCR integration tests | ✅ Apple Vision + Tesseract | ❌ not run | ✅ CI: Tesseract |
+| Packaged app built and `--self-test` passed | ✅ local and CI | ❌ not run | ✅ CI: `ScreenWatcher.exe` with bundled Tesseract |
+| End-to-end real capture + OCR + **click** | ✅ (see below) | ❌ not run | ❌ not run |
+| Physical multi-monitor / mixed DPI | ✅ single Retina display only | ❌ | ❌ |
 
-The Windows implementation (Win32 window enumeration, DWM frame bounds, per-monitor-v2 DPI awareness,
-`SendInput` clicks, `RegisterHotKey` shortcuts, UIPI elevation checks, `HKCU\…\Run` login item) is complete
-but has **not been executed on Windows**. Run the CI workflow or the test suite on a Windows machine before
-relying on it.
+On Windows, everything except real clicking has been executed in CI on a GitHub-hosted Windows Server VM (one
+virtual display). Automated tests never click real applications, so `SendInput` clicks, mixed-DPI
+multi-monitor layouts and UIPI behaviour against elevated applications still need a manual check on a
+physical Windows 10/11 machine.
 
 The macOS end-to-end check drove the real engine (Quartz capture at 2× Retina resolution, Apple Vision,
 real CGEvent clicks) against a throwaway window in a separate process: the dry-run click point was exactly the
@@ -447,7 +448,9 @@ Third-party licences are listed in `packaging/THIRD_PARTY_NOTICES.md`.
 
 ## Known limitations
 
-- **Windows has not been tested on real hardware** — see [verification status](#platform-support-and-verification-status).
+- **Windows clicking has not been verified on a physical machine** — the test suite and packaged build pass in
+  Windows CI, but real clicks and mixed-DPI monitors are untested; see
+  [verification status](#platform-support-and-verification-status).
 - Protected content (DRM video, secure text fields, windows excluded from capture) is invisible to ScreenWatcher
   by design.
 - Window mode on macOS targets standard, floating and panel windows; system UI (menu bar, Dock, Control Centre,

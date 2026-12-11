@@ -1,8 +1,9 @@
 # Implementation checklist
 
 Status of every requirement in the ScreenWatcher specification. **Verified** means it was exercised by the
-automated test suite or by a manual run *on the platform named*; nothing is marked verified on Windows because
-no Windows machine was available.
+automated test suite or by a manual run *on the platform named*. Windows verification comes from GitHub Actions
+(`windows-latest`, Python 3.12 and 3.13): tests and the packaged build, but no real clicks — automated tests
+never click real applications, and no physical Windows machine was available.
 
 Legend: ✅ done and verified on macOS · 🟡 implemented, not verified on that platform · ❌ not done
 
@@ -15,7 +16,7 @@ Legend: ✅ done and verified on macOS · 🟡 implemented, not verified on that
 | Apple Vision OCR investigated and implemented | ✅ | `ocr/apple_vision.py`; integration tests, end-to-end run |
 | macOS (Apple Silicon) | ✅ | macOS 26, arm64 |
 | macOS (Intel) | 🟡 | same code path, not run |
-| Windows 10/11 | 🟡 | `platform/windows*.py`; not run |
+| Windows 10/11 | ✅ CI · 🟡 real clicks | `platform/windows*.py`; full suite + Win32 platform tests pass in CI; real clicks untested |
 | Fully local, no cloud services | ✅ | no network code |
 
 ## Monitoring modes
@@ -53,7 +54,7 @@ Legend: ✅ done and verified on macOS · 🟡 implemented, not verified on that
 
 | Requirement | Status | Where / evidence |
 |---|---|---|
-| Left / right / double click | ✅ macOS · 🟡 Windows | `MacMouse`, `WindowsMouse`; real left click verified |
+| Left / right / double click | ✅ macOS · 🟡 Windows | `MacMouse` real left click verified; `WindowsMouse` (`SendInput`) never executed |
 | Offsets, delay, cooldown, mouse restore | ✅ | `ClickExecutor`; tests; e2e mouse restored exactly |
 | Once per appearance / continuous / once per session / detection only | ✅ | `core/triggers.py`; tests; e2e once-per-appearance |
 | Hysteresis (appear/disappear frames) | ✅ | tests |
@@ -87,7 +88,7 @@ Legend: ✅ done and verified on macOS · 🟡 implemented, not verified on that
 
 | Requirement | Status | Where / evidence |
 |---|---|---|
-| Ctrl+Shift+S / X / R / D / Esc, configurable | ✅ macOS · 🟡 Windows | Carbon backend: all five defaults registered in the real app; synthetic key press dispatched to the handler in 9 ms. `RegisterHotKey` backend not run |
+| Ctrl+Shift+S / X / R / D / Esc, configurable | ✅ macOS · 🟡 Windows | Carbon backend: all five defaults registered in the real app; synthetic key press dispatched to the handler in 9 ms. Windows: `RegisterHotKey` registration and conflict reporting pass in CI |
 | Registration failures reported to the user | ✅ | dashboard banner, Settings status; GUI test |
 
 ## Safety
@@ -127,9 +128,9 @@ Legend: ✅ done and verified on macOS · 🟡 implemented, not verified on that
 | Requirement | Status | Where / evidence |
 |---|---|---|
 | Automated tests with synthetic screenshots and mocked mouse | ✅ | `tests/` (unit, integration, GUI) |
-| GitHub Actions for Windows and macOS | 🟡 | `.github/workflows/ci.yml` written, not yet run |
+| GitHub Actions for Windows and macOS | ✅ | `.github/workflows/ci.yml`: all 6 jobs green (tests on both OSes × Python 3.12/3.13, both builds) |
 | PyInstaller `.app` | ✅ | `dist/ScreenWatcher.app` via `scripts/build_macos.sh`: strict signature verification, `--self-test` PASS, launched for real and quit gracefully |
-| PyInstaller `.exe` | 🟡 | spec + `scripts/build_windows.ps1`; not built (no Windows machine) |
+| PyInstaller `.exe` | ✅ CI | `scripts/build_windows.ps1 -BundleTesseract -Zip` in CI: `--self-test` PASS using the bundled Tesseract; uploaded as an artifact |
 | Build scripts, icon | ✅ | `scripts/`, `packaging/` |
 | Tesseract bundling investigated | ✅ | README "Bundling Tesseract"; spec support |
 | macOS permission guidance | ✅ | README; in-app permissions dialog |
