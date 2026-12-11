@@ -205,10 +205,15 @@ def _bounds(hwnd: int) -> Rect | None:
             hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, ctypes.byref(rect), ctypes.sizeof(rect)
         )
         if hr == 0:
-            return Rect.from_ltrb(rect.left, rect.top, rect.right, rect.bottom)
+            return _rect(rect)
     if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
-        return Rect.from_ltrb(rect.left, rect.top, rect.right, rect.bottom)
+        return _rect(rect)
     return None
+
+
+def _rect(rect: wintypes.RECT) -> Rect:
+    # Win32 returns integer LONGs; desktop coordinates are floats on every platform.
+    return Rect.from_ltrb(float(rect.left), float(rect.top), float(rect.right), float(rect.bottom))
 
 
 def _is_cloaked(hwnd: int) -> bool:
@@ -239,7 +244,7 @@ class WindowsMouse(MouseController):
         point = wintypes.POINT()
         if not user32.GetCursorPos(ctypes.byref(point)):
             raise PlatformError("GetCursorPos failed")
-        return Point(point.x, point.y)
+        return Point(float(point.x), float(point.y))
 
     def move(self, point: Point) -> None:
         x, y = point.rounded()

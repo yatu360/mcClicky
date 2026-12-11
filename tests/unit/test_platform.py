@@ -182,6 +182,7 @@ class TestWindowsPlatform:
         assert all(w.pid != os.getpid() for w in windows)
         assert all(w.title and w.bounds.width >= 40 and w.bounds.height >= 40 for w in windows)
         assert all(w.on_screen and not w.minimized for w in windows)
+        assert all(isinstance(w.bounds.x, float) and isinstance(w.bounds.width, float) for w in windows)
         for window in windows[:5]:
             refreshed = win_platform.get_window(window.id)
             assert refreshed is not None
@@ -195,6 +196,7 @@ class TestWindowsPlatform:
     def test_hit_test_at_pointer(self, win_platform):
         position = win_platform.mouse.position()
         assert isinstance(position.x, float)
+        assert isinstance(position.y, float)
         hit = win_platform.window_at_point(position)
         assert hit is None or hit.id > 0
 
