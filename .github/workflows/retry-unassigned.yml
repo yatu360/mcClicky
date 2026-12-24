@@ -10,7 +10,7 @@ name: Retry CI jobs that never got a runner
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Release]
     types: [completed]
 
 permissions:

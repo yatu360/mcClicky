@@ -1,0 +1,75 @@
+name: Release
+
+# Push a version tag (vX.Y.Z, matching the version in pyproject.toml and
+# src/screenwatcher/__init__.py) to publish a GitHub Release. The whole CI workflow runs
+# first (lint and tests on macOS and Windows, both builds with their self-tests); the
+# release is created only if all of it passes.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish GitHub Release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the package version
+        id: version
+        run: |
+          python3 - <<'EOF'
+          import os, re, tomllib
+          tag = os.environ["GITHUB_REF_NAME"]
+          project = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          package = re.search(r'__version__ = "([^"]+)"', open("src/screenwatcher/__init__.py").read())[1]
+          if not tag == f"v{project}" == f"v{package}":
+              raise SystemExit(
+                  f"::error::Tag {tag} must equal v<version>; pyproject.toml has {project}, "
+                  f"src/screenwatcher/__init__.py has {package}."
+              )
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"version={project}\n")
+          EOF
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Name the release files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          shopt -s nullglob
+          mac=(artifacts/ScreenWatcher-macos/*.zip)
+          win=(artifacts/ScreenWatcher-windows/*.zip)
+          if [ ${#mac[@]} -ne 1 ] || [ ${#win[@]} -ne 1 ]; then
+            echo "::error::Expected one macOS zip and one Windows zip"; ls -R artifacts; exit 1
+          fi
+          mkdir release
+          cp "${mac[0]}" "release/ScreenWatcher-$VERSION-macos-arm64.zip"
+          cp "${win[0]}" "release/ScreenWatcher-$VERSION-windows-x64.zip"
+          (cd release && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          sed "s/__VERSION__/$VERSION/g" .github/release-notes.md > release-notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --verify-tag \
+            --title "ScreenWatcher $VERSION" \
+            --notes-file release-notes.md \
+            --generate-notes
