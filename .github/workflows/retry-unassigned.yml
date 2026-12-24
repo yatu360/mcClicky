@@ -1,0 +1,65 @@
+name: Retry CI jobs that never got a runner
+
+# GitHub's macOS arm64 pool regularly runs short of capacity. A job that is never
+# assigned a runner is cancelled after ~15 minutes ("The job was not acquired by Runner
+# of type hosted even after multiple attempts") and fails the whole CI run although
+# nothing ran. This workflow re-runs such jobs, up to three times. Runs in which any job
+# actually ran and failed are left alone, so real failures are never retried.
+#
+# workflow_run workflows only take effect from the default branch.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    # Only the first attempt starts the loop below; the loop handles later attempts itself.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+    steps:
+      - name: Re-run jobs that were never assigned a runner
+        run: |
+          retries=0
+          while true; do
+            # One line per unsuccessful job: conclusion|runner name|job name
+            jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
+                    | "\(.conclusion)|\(.runner_name // "")|\(.name)"')
+            if [ -z "$jobs" ]; then
+              echo "CI run $RUN_ID passed after $retries retr(ies)."
+              exit 0
+            fi
+            echo "Unsuccessful jobs:"
+            echo "$jobs"
+            if echo "$jobs" | grep -qv '^cancelled||'; then
+              echo "A job ran and failed; leaving the run for a human."
+              exit 0
+            fi
+            if [ "$retries" -ge 3 ]; then
+              echo "::error::GitHub still had no runner for these jobs after 3 retries."
+              exit 1
+            fi
+            latest=$(gh api "repos/$GH_REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$BRANCH&per_page=1" \
+              --jq '.workflow_runs[0].id')
+            if [ "$latest" != "$RUN_ID" ]; then
+              echo "A newer CI run ($latest) exists for $BRANCH; not retrying this one."
+              exit 0
+            fi
+            retries=$((retries + 1))
+            echo "::notice::Retry $retries of 3: re-running jobs that were never assigned a runner."
+            gh run rerun "$RUN_ID" --failed
+            sleep 30
+            gh run watch "$RUN_ID" --interval 60 > /dev/null || true
+          done
