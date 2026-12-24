@@ -44,7 +44,7 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-qt>=4.4",
-    "ruff>=0.6",
+    "ruff==0.17.8",  # pinned so a new release cannot fail CI without a code change
     "pyinstaller>=6.10",
 ]
 
