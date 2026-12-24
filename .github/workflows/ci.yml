@@ -21,7 +21,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # macos-15 (Apple Silicon) rather than macos-latest: the newer macos-26 arm64 pool
+        # repeatedly failed to provide a runner, and building on 15 keeps the .app working on 15.
+        os: [macos-15, windows-latest]
         python-version: ["3.12", "3.13"]
     env:
       QT_QPA_PLATFORM: offscreen
@@ -71,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-15, windows-latest]
     steps:
       - uses: actions/checkout@v4
 

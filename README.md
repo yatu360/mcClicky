@@ -102,7 +102,7 @@ application running against a synthetic demo page, with real Apple Vision OCR.
 
 | | macOS (Apple Silicon) | macOS (Intel) | Windows 10/11 |
 |---|---|---|---|
-| Automated test suite | ✅ local (macOS 26, Python 3.14) and CI (`macos-latest`, Python 3.12 + 3.13) | ❌ not run | ✅ CI (`windows-latest`, Python 3.12 + 3.13) |
+| Automated test suite | ✅ local (macOS 26, Python 3.14) and CI (`macos-15`, Python 3.12 + 3.13) | ❌ not run | ✅ CI (`windows-latest`, Python 3.12 + 3.13) |
 | Real Win32 / Quartz platform layer (read-only tests) | ✅ | ❌ not run | ✅ CI: window enumeration, DPI awareness, hit-testing, elevation, `RegisterHotKey` incl. conflicts, Run-key login item |
 | Real OCR integration tests | ✅ Apple Vision + Tesseract | ❌ not run | ✅ CI: Tesseract |
 | Packaged app built and `--self-test` passed | ✅ local and CI | ❌ not run | ✅ CI: `ScreenWatcher.exe` with bundled Tesseract |
@@ -429,7 +429,7 @@ Third-party licences are listed in `packaging/THIRD_PARTY_NOTICES.md`.
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs lint, formatting and the full test suite on `macos-latest` and
+`.github/workflows/ci.yml` runs lint, formatting and the full test suite on `macos-15` (Apple Silicon) and
 `windows-latest` with Python 3.12 and 3.13, then builds and uploads the macOS app and the Windows executable.
 
 ## Troubleshooting
